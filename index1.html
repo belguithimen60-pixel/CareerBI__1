@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CareerBI – Score ATS & suivi de carrière</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1c2233;--mut:#667085;--bd:#e3e6ee;--pri:#4f46e5;--ok:#12805c;--okb:#e3f6ee;--ko:#b42318;--kob:#fde8e6;--wa:#b54708;--wab:#fff1dc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141c;--card:#1b1e29;--tx:#eceef5;--mut:#9aa1b5;--bd:#2c3040;--pri:#8b85ff;--ok:#5fd4a4;--okb:#12352a;--ko:#ff8f84;--kob:#3b1a17;--wa:#ffb35c;--wab:#3a2a10;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141c;--card:#1b1e29;--tx:#eceef5;--mut:#9aa1b5;--bd:#2c3040;--pri:#8b85ff;--ok:#5fd4a4;--okb:#12352a;--ko:#ff8f84;--kob:#3b1a17;--wa:#ffb35c;--wab:#3a2a10;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;gap:14px;grid-template-columns:1fr 1fr}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+select,textarea,input[type=text]{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:120px;resize:vertical}
+.drop{border:2px dashed var(--bd);border-radius:12px;padding:18px;text-align:center;cursor:pointer;color:var(--mut)}
+.drop:hover,.drop.on{border-color:var(--pri);color:var(--pri)}
+button{background:var(--pri);color:#fff;border:0;border-radius:9px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}button:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.gauge{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;flex:none}
+.gauge div{width:100px;height:100px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:30px;font-weight:700}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--pri)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:3px 10px;border-radius:99px;font-size:13px}
+.c-ok{background:var(--okb);color:var(--ok)}.c-ko{background:var(--kob);color:var(--ko)}
+.reco{border-left:3px solid var(--pri);padding:6px 10px;margin:6px 0;background:var(--bg);border-radius:0 8px 8px 0}.reco.w{border-color:var(--wa)}
+.hit{border-bottom:1px solid var(--bd);padding:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hit:last-child{border:0}
+.hit b{flex:1;min-width:140px}.sm{font-size:13px;color:var(--mut)}
+.tbl{overflow-x:auto}.hidden{display:none}#msg{color:var(--mut);font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>CareerBI – Score ATS & suivi de carrière</h1>
+<p class="sub">Importez votre CV, choisissez un profil Business Intelligence ou collez une offre : obtenez un score ATS, les correspondances, les écarts et des recommandations. Tout reste dans votre navigateur.</p>
+
+<div class="grid">
+<section class="card">
+<h2>1. Votre CV</h2>
+<div class="drop" id="drop">Cliquez ou déposez un CV (PDF, DOCX, TXT)<input id="file" type="file" accept=".pdf,.docx,.txt" hidden></div>
+<div id="msg">Aucun fichier chargé.</div>
+<label for="cv">Texte extrait (modifiable, ou collez votre CV ici)</label>
+<textarea id="cv" placeholder="Le texte de votre CV apparaît ici…"></textarea>
+</section>
+<section class="card">
+<h2>2. Cible</h2>
+<label for="role">Profil BI visé</label>
+<select id="role"></select>
+<label for="offer">Offre d’emploi (optionnel, prioritaire sur le profil)</label>
+<textarea id="offer" placeholder="Collez l’annonce pour un matching précis…"></textarea>
+<div class="row" style="margin-top:12px"><button id="go">Analyser mon CV</button></div>
+</section>
+</div>
+
+<section id="res" class="hidden">
+<div class="card row" style="gap:20px">
+<div class="gauge" id="gauge"><div id="score">0</div></div>
+<div style="flex:1;min-width:220px"><h2 id="verdict"></h2><div id="parts"></div></div>
+</div>
+<div class="grid">
+<div class="card"><h2>✅ Correspondances</h2><div class="chips" id="match"></div></div>
+<div class="card"><h2>⚠️ Écarts (mots-clés manquants)</h2><div class="chips" id="gap"></div></div>
+</div>
+<div class="card"><h2>💡 Recommandations</h2><div id="recos"></div></div>
+<div class="card">
+<h2>Ajouter au suivi</h2>
+<div class="row"><input type="text" id="jobname" placeholder="Poste – Entreprise" style="flex:2;min-width:200px"><select id="stat" style="flex:1;min-width:140px"></select><button id="save">Enregistrer</button></div>
+</div>
+</section>
+
+<section class="card">
+<h2>📈 Mon suivi de carrière</h2>
+<div id="hist" class="tbl"><p class="sm">Aucune candidature enregistrée.</p></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const KW={
+sql:["SQL",["sql","t-sql","pl/sql","postgresql","mysql"],"Montrez des requêtes avancées (jointures, window functions, CTE) et l’impact obtenu."],
+pbi:["Power BI",["power bi","powerbi","dax","power query"],"Citez Power BI/DAX et un tableau de bord livré avec son nombre d’utilisateurs."],
+tab:["Tableau",["tableau software","tableau desktop","tableau server","tableau"],"Ajoutez un dashboard Tableau (portfolio public Tableau Public possible)."],
+qlik:["Qlik",["qlik","qlikview","qlik sense"],"Mentionnez Qlik uniquement si vous l’avez réellement pratiqué."],
+looker:["Looker",["looker","lookml","looker studio","data studio"],"Ajoutez Looker/LookML si le poste vise un environnement GCP."],
+xls:["Excel",["excel","vba","tableau croisé","tableaux croisés","power pivot"],"Précisez le niveau Excel (TCD, Power Pivot, VBA)."],
+py:["Python",["python","pandas","numpy","jupyter"],"Ajoutez un projet Python (pandas) d’automatisation ou d’analyse."],
+etl:["ETL / ELT",["etl","elt","ssis","talend","informatica","airflow","data factory","pipeline"],"Décrivez un pipeline ETL : sources, volumes, fréquence, outil."],
+dwh:["Data warehouse",["data warehouse","datawarehouse","entrepot de donnees","snowflake","bigquery","redshift","synapse","datamart","data mart"],"Citez l’entrepôt de données utilisé (Snowflake, BigQuery…) et sa volumétrie."],
+model:["Modélisation dimensionnelle",["modelisation dimensionnelle","modelisation","star schema","schema en etoile","kimball","faits et dimensions","dimensional"],"Mentionnez schéma en étoile / Kimball et les tables de faits conçues."],
+dbt:["dbt",["dbt","data build tool"],"dbt est très demandé en Analytics Engineering : faites un petit projet public."],
+gov:["Gouvernance & qualité des données",["gouvernance","data quality","qualite des donnees","mdm","data catalog","catalogue de donnees","rgpd"],"Évoquez contrôles qualité, référentiels, catalogue ou conformité RGPD."],
+kpi:["KPI & indicateurs",["kpi","indicateur","tableau de bord","dashboard","reporting","pilotage"],"Listez les KPI que vous avez définis et le processus piloté."],
+cloud:["Cloud",["azure","aws","gcp","google cloud","cloud"],"Ajoutez votre expérience cloud (Azure, AWS ou GCP) et idéalement une certification."],
+stat:["Statistiques",["statistique","regression","a/b test","test ab","machine learning","modele predictif"],"Mentionnez vos méthodes statistiques (régression, A/B tests…)."],
+git:["Git / versioning",["git","github","gitlab","ci/cd","devops"],"Précisez l’usage de Git et de la CI/CD sur vos modèles de données."],
+agile:["Agile / Scrum",["agile","scrum","kanban","sprint"],"Indiquez votre méthode de travail (Scrum, sprints, backlog)."],
+story:["Data storytelling",["storytelling","visualisation","data viz","dataviz","restitution"],"Montrez comment vous présentez les insights à des non-techniciens."],
+req:["Recueil de besoins métiers",["recueil de besoins","besoins metiers","parties prenantes","stakeholder","cahier des charges","specifications"],"Décrivez comment vous recueillez et traduisez les besoins métiers."],
+sap:["SAP / ERP",["sap","sap bw","bw/4hana","erp","oracle bi","obiee"],"Mentionnez SAP BW/ERP si l’entreprise vise un environnement historique."],
+spark:["Big Data (Spark)",["spark","databricks","hadoop","big data","kafka"],"Ajoutez Spark/Databricks si vous traitez de gros volumes."]
+};
+const ROLES={
+"Analyste BI":"sql,pbi,tab,xls,kpi,story,req,dwh,stat,agile",
+"Développeur BI / ETL":"sql,etl,dwh,model,pbi,py,cloud,git,gov,qlik",
+"Analytics Engineer":"sql,dbt,dwh,model,py,git,cloud,etl,gov,looker",
+"Data Analyst":"sql,py,xls,stat,tab,pbi,story,kpi,req,git",
+"Responsable / Manager BI":"gov,kpi,req,dwh,agile,story,cloud,pbi,tab,sql",
+"Consultant BI (SAP / Microsoft)":"sap,pbi,sql,dwh,etl,kpi,req,xls,model,agile"
+};
+const STAT=["À postuler","Postulé","Entretien","Offre","Refusé"];
+const STOP=/^(avec|dans|pour|nous|vous|notre|votre|sont|etre|avoir|plus|tres|cette|leur|entre|sous|chez|mission|poste|profil|experience|equipe|entreprise|ainsi|alors|comme|aussi|dont|sera|serez|bonne|maitrise|connaissance|capacite|anglais|francais|annees|travail|donnees|data)$/;
+const norm=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const has=(txt,a)=>new RegExp("(^|[^a-z0-9+#])"+norm(a).replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&")+"($|[^a-z0-9+#])").test(txt);
+const hasKw=(txt,id)=>KW[id][1].some(a=>has(txt,a));
+
+$("#role").innerHTML=Object.keys(ROLES).map(r=>`<option>${r}</option>`).join("");
+$("#stat").innerHTML=STAT.map(s=>`<option>${s}</option>`).join("");
+
+/* Upload */
+const drop=$("#drop"),fi=$("#file");
+drop.onclick=()=>fi.click();
+["dragover","dragenter"].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.add("on")}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.remove("on")}));
+drop.addEventListener("drop",e=>{if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])});
+fi.onchange=()=>fi.files[0]&&load(fi.files[0]);
+async function load(f){
+  const m=$("#msg");m.textContent="Lecture de « "+f.name+" »…";
+  try{
+    const n=f.name.toLowerCase();let t="";
+    if(n.endsWith(".pdf")){
+      pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+      const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+      for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent();t+=c.items.map(x=>x.str).join(" ")+"\n"}
+    }else if(n.endsWith(".docx")){
+      t=(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
+    }else t=await f.text();
+    if(t.trim().length<30)throw new Error("Texte introuvable (PDF scanné ?). C’est aussi un signal ATS : un CV image n’est pas lisible.");
+    $("#cv").value=t.trim();m.textContent="✔ "+f.name+" chargé ("+t.split(/\s+/).length+" mots).";
+  }catch(e){m.textContent="Erreur : "+e.message+" Collez le texte manuellement."}
+}
+
+/* Analyse */
+function analyse(){
+  const raw=$("#cv").value,cv=norm(raw),offer=norm($("#offer").value);
+  if(raw.trim().length<30){$("#msg").textContent="Chargez ou collez d’abord votre CV.";return}
+  let req=[];
+  if(offer.trim().length>30){
+    Object.keys(KW).forEach(id=>{if(hasKw(offer,id))req.push({l:KW[id][0],w:3,ok:hasKw(cv,id),tip:KW[id][2]})});
+    const f={};offer.split(/[^a-z0-9+#]+/).forEach(w=>{if(w.length>=5&&!STOP.test(w))f[w]=(f[w]||0)+1});
+    const known=Object.values(KW).flatMap(k=>k[1].map(norm));
+    Object.entries(f).filter(([w,c])=>c>=2&&!known.includes(w)).sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([w])=>
+      req.push({l:w,w:1,ok:has(cv,w),tip:"Le terme « "+w+" » revient dans l’offre : intégrez-le si vous le maîtrisez."}));
+  }
+  if(req.length<4){
+    req=ROLES[$("#role").value].split(",").map((id,i)=>({l:KW[id][0],w:i<4?3:2,ok:hasKw(cv,id),tip:KW[id][2]}));
+  }
+  const tw=req.reduce((s,r)=>s+r.w,0),mw=req.filter(r=>r.ok).reduce((s,r)=>s+r.w,0);
+  const kwS=Math.round(60*mw/tw);
+
+  const chk=[["Expérience",/experience|parcours/],["Formation",/formation|diplome|education|cursus/],["Compétences",/competences|skills|outils/],["Projets / certifications",/projet|certif/],["Email",/[\w.+-]+@[\w-]+\.\w+/],["Téléphone",/(\+?\d[\d .-]{8,})/],["LinkedIn / portfolio",/linkedin|github|portfolio/]];
+  const miss=chk.filter(c=>!c[1].test(cv)).map(c=>c[0]);
+  const stS=Math.round(20*(chk.length-miss.length)/chk.length);
+
+  const words=raw.trim().split(/\s+/).length,nums=(raw.match(/\d+\s?(%|k€|€|m€|k\b)|\d{2,}/g)||[]).length;
+  const verbs=(cv.match(/\b(developpe|conc[cç]u|cree|optimise|automatise|pilote|deploye|reduit|augmente|migre|modelise|livre|mis en place|analyse|industrialise)/g)||[]).length;
+  let qS=0;qS+=Math.min(8,nums*1.6);qS+=Math.min(6,verbs*1.2);qS+=(words>=300&&words<=1000)?6:(words>=200?3:0);qS=Math.round(qS);
+  const total=Math.min(100,kwS+stS+qS);
+
+  const recos=[];
+  req.filter(r=>!r.ok).sort((a,b)=>b.w-a.w).slice(0,6).forEach(r=>recos.push([r.l+" : "+r.tip,0]));
+  if(miss.length)recos.push(["Sections/infos absentes ou non détectées : "+miss.join(", ")+". Utilisez des titres standards (Expérience, Formation, Compétences).",1]);
+  if(nums<4)recos.push(["Chiffrez vos réalisations (%, €, volumes, délais). Ex. « Réduit le temps de reporting de 40 % ». Visez 5+ résultats chiffrés.",1]);
+  if(verbs<4)recos.push(["Commencez les puces par des verbes d’action : conçu, automatisé, modélisé, déployé, optimisé.",1]);
+  if(words<300)recos.push(["CV trop court ("+words+" mots) : détaillez missions, outils et résultats.",1]);
+  if(words>1000)recos.push(["CV trop long ("+words+" mots) : visez 1 à 2 pages.",1]);
+  recos.push(["Pour l’ATS : format simple, une colonne, pas d’images ni de tableaux, mots-clés reprenant exactement ceux de l’offre.",1]);
+
+  $("#res").classList.remove("hidden");
+  const col=total>=75?"var(--ok)":total>=50?"var(--wa)":"var(--ko)";
+  $("#gauge").style.background=`conic-gradient(${col} ${total*3.6}deg,var(--bd) 0)`;
+  $("#score").textContent=total;
+  $("#verdict").textContent=total>=75?"Très bon alignement ATS":total>=50?"Profil correct, à optimiser":"Alignement faible : travail nécessaire";
+  const bar=(n,v,m)=>`<div class="sm">${n} — ${v}/${m}</div><div class="bar"><i style="width:${100*v/m}%"></i></div>`;
+  $("#parts").innerHTML=bar("Mots-clés",kwS,60)+bar("Structure du CV",stS,20)+bar("Qualité du contenu",qS,20);
+  $("#match").innerHTML=req.filter(r=>r.ok).map(r=>`<span class="chip c-ok">${esc(r.l)}</span>`).join("")||"<span class='sm'>Aucune</span>";
+  $("#gap").innerHTML=req.filter(r=>!r.ok).map(r=>`<span class="chip c-ko">${esc(r.l)}</span>`).join("")||"<span class='sm'>Aucun écart 🎉</span>";
+  $("#recos").innerHTML=recos.map(r=>`<div class="reco ${r[1]?"w":""}">${esc(r[0])}</div>`).join("");
+  window._last=total;$("#res").scrollIntoView({behavior:"smooth"});
+}
+$("#go").onclick=analyse;
+
+/* Suivi (localStorage) */
+const KEY="careerbi_hist";
+function getH(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return window._mem||[]}}
+function setH(h){window._mem=h;try{localStorage.setItem(KEY,JSON.stringify(h))}catch(e){}}
+function render(){
+  const h=getH();
+  $("#hist").innerHTML=h.length?h.map((x,i)=>`<div class="hit"><b>${esc(x.n)}</b><span class="sm">${x.d}</span><span class="chip ${x.s>=75?"c-ok":x.s>=50?"":"c-ko"}" style="${x.s>=50&&x.s<75?"background:var(--wab);color:var(--wa)":""}">ATS ${x.s}</span><select data-i="${i}" style="width:auto">${STAT.map(s=>`<option ${s==x.st?"selected":""}>${s}</option>`).join("")}</select><button class="sec" data-del="${i}">✕</button></div>`).join(""):"<p class='sm'>Aucune candidature enregistrée.</p>";
+}
+$("#save").onclick=()=>{
+  const h=getH();h.unshift({n:$("#jobname").value.trim()||$("#role").value,s:window._last||0,st:$("#stat").value,d:new Date().toLocaleDateString("fr-FR")});
+  setH(h);$("#jobname").value="";render();
+};
+$("#hist").addEventListener("change",e=>{if(e.target.dataset.i!=null){const h=getH();h[e.target.dataset.i].st=e.target.value;setH(h)}});
+$("#hist").addEventListener("click",e=>{if(e.target.dataset.del!=null){const h=getH();h.splice(e.target.dataset.del,1);setH(h);render()}});
+render();
+</script>
+</body>
+</html>
